@@ -1,0 +1,13 @@
+{% extends "sharing/base.html" %}
+{% block title %}{{ heading }}{% endblock %}
+{% block breadcrumb %}Account <span aria-hidden="true">/</span> <b>{{ heading }}</b>{% endblock %}
+{% block content %}
+<div class="page-heading"><h1>{{ heading }}</h1><p>Your first name is visible to the community. Your account neighborhood and gender are private to you and administrators.</p></div>
+<div class="panel panel-body form-panel">
+  <form method="post">{% csrf_token %}{{ form.non_field_errors }}
+    {% for field in form %}{% include "sharing/field.html" with field=field %}{% endfor %}
+    <div class="form-actions"><button class="button primary" type="submit">{{ button }}</button>
+    {% if editing_profile %}<a class="button secondary" href="{% url 'password_change' %}">Change password</a>{% else %}<a class="button secondary" href="{% url 'login' %}">Sign in instead</a>{% endif %}</div>
+  </form>
+</div>
+{% endblock %}

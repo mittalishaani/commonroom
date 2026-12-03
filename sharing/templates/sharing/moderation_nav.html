@@ -1,0 +1,12 @@
+<nav class="tabbar" aria-label="Moderation sections">
+  <a href="{% url 'moderation' %}"{% if not section %} aria-current="page"{% endif %}>Dashboard and reports</a>
+  {% if perms.sharing.view_pickuppoint or perms.sharing.change_pickuppoint or perms.sharing.add_pickuppoint %}
+    <a href="{% url 'moderation_points' %}"{% if section == 'points' %} aria-current="page"{% endif %}>Meeting points</a>
+  {% endif %}
+  {% if perms.auth.view_user or perms.auth.change_user %}
+    <a href="{% url 'moderation_members' %}"{% if section == 'members' %} aria-current="page"{% endif %}>Accounts</a>
+  {% endif %}
+  {% if perms.sharing.view_resource or perms.sharing.change_resource %}
+    <a href="{% url 'moderation_listings' %}"{% if section == 'listings' %} aria-current="page"{% endif %}>Listings</a>
+  {% endif %}
+</nav>

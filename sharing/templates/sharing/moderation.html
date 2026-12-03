@@ -1,0 +1,64 @@
+{% extends "sharing/base.html" %}
+{% block title %}Moderation{% endblock %}
+{% block breadcrumb %}Community <span aria-hidden="true">/</span> <b>Moderation</b>{% endblock %}
+{% block top_actions %}{% endblock %}
+{% block content %}
+<div class="page-heading"><h1>Community moderation</h1><p>Manage public meeting points, member accounts, and listings.</p></div>
+{% include "sharing/moderation_nav.html" %}
+<div class="moderation-tools">
+  {% if perms.sharing.view_pickuppoint or perms.sharing.change_pickuppoint or perms.sharing.add_pickuppoint %}
+    <section class="panel panel-body"><h2>Pickup and drop-off points</h2><p>Set up public meeting locations or retire points the community no longer uses.</p><a class="button secondary" href="{% url 'moderation_points' %}">Manage points</a></section>
+  {% endif %}
+  {% if perms.auth.view_user or perms.auth.change_user %}
+    <section class="panel panel-body"><h2>Member accounts</h2><p>Suspend accounts or restore their access.</p><a class="button secondary" href="{% url 'moderation_members' %}">Manage accounts</a></section>
+  {% endif %}
+  {% if perms.sharing.view_resource or perms.sharing.change_resource %}
+    <section class="panel panel-body"><h2>Listings</h2><p>Hide inappropriate listings from the community catalog or restore them after review.</p><a class="button secondary" href="{% url 'moderation_listings' %}">Manage listings</a></section>
+  {% endif %}
+</div>
+{% if can_view_reports %}
+  <section class="reports-section" aria-labelledby="reports-heading">
+    <div class="section-heading"><h2 id="reports-heading">Member reports</h2><p>Report details and reporter identities are visible only to authorized staff.</p></div>
+    <nav class="tabbar" aria-label="Report status">
+      <a href="?status=open#reports-heading"{% if not closed %} aria-current="page"{% endif %}>Needs review <span class="count">{{ open_count }}</span></a>
+      <a href="?status=closed#reports-heading"{% if closed %} aria-current="page"{% endif %}>Closed</a>
+    </nav>
+    <div class="stack">
+    {% for report in page %}
+      <article class="panel panel-body moderation-report">
+        <div class="report-heading">
+          <div><span class="badge{% if report.status == 'open' %} status-pending{% endif %}">{{ report.get_target_display }}</span><h3>{{ report.resource.title }}</h3></div>
+          <span class="badge">{{ report.get_status_display }}</span>
+        </div>
+        <p class="muted">Reported by {{ report.reporter.get_username }} · {{ report.created_at|date:"j M Y, g:i a T" }}<br>Listing owner {{ report.resource.owner.get_username }}</p>
+        <p class="report-details">{{ report.details|linebreaksbr }}</p>
+        {% if report.reviewed_at %}<p class="muted">Closed {{ report.reviewed_at|date:"j M Y, g:i a T" }}{% if report.reviewed_by %} by {{ report.reviewed_by.get_username }}{% endif %}</p>{% endif %}
+        <div class="form-actions">
+          {% if perms.sharing.view_resource or perms.sharing.change_resource %}
+            <a class="button secondary" href="{% url 'resource_detail' report.resource_id %}?return_to={{ request.get_full_path|urlencode:'' }}%23reports-heading">View listing</a>
+            <a class="button secondary" href="{% url 'moderation_listing' report.resource_id %}?return_to={{ request.get_full_path|urlencode:'' }}%23reports-heading">Manage listing</a>
+          {% endif %}
+          {% if perms.auth.view_user or perms.auth.change_user %}<a class="button secondary" href="{% url 'moderation_member' report.resource.owner_id %}?return_to={{ request.get_full_path|urlencode:'' }}%23reports-heading">Inspect owner</a>{% endif %}
+          {% if report.status == 'open' and perms.sharing.change_listingreport %}
+            <form method="post" action="{% url 'review_report' report.pk 'review' %}">{% csrf_token %}<button class="button secondary" type="submit">Mark reviewed</button></form>
+            <form method="post" action="{% url 'review_report' report.pk 'dismiss' %}">{% csrf_token %}<button class="button secondary" type="submit">Dismiss</button></form>
+            {% if perms.sharing.change_resource and report.target == 'listing' %}
+              <form method="post" action="{% url 'review_report' report.pk 'hide' %}">{% csrf_token %}<button class="button primary" type="submit">Hide listing and close report</button></form>
+            {% endif %}
+          {% endif %}
+        </div>
+      </article>
+    {% empty %}
+      <div class="panel empty"><h3>{% if closed %}No closed reports{% else %}No reports awaiting review{% endif %}</h3></div>
+    {% endfor %}
+    </div>
+    {% if page.has_other_pages %}
+      <nav class="form-actions" aria-label="Report pages">
+        {% if page.has_previous %}<a class="button secondary" href="?status={% if closed %}closed{% else %}open{% endif %}&amp;page={{ page.previous_page_number }}#reports-heading">Previous</a>{% endif %}
+        <span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+        {% if page.has_next %}<a class="button secondary" href="?status={% if closed %}closed{% else %}open{% endif %}&amp;page={{ page.next_page_number }}#reports-heading">Next</a>{% endif %}
+      </nav>
+    {% endif %}
+  </section>
+{% endif %}
+{% endblock %}

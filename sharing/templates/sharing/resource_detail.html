@@ -1,0 +1,63 @@
+{% extends "sharing/base.html" %}
+{% block title %}{{ resource.title }}{% endblock %}
+{% block breadcrumb %}<a href="{% url 'catalog' %}">Explore</a> <span aria-hidden="true">/</span> <b>Resource details</b>{% endblock %}
+{% block content %}
+<div class="detail-grid">
+  <article class="panel detail-panel">
+    <div class="card-image detail-image {{ resource.kind }} {{ resource.demo_image }}"{% if not resource.has_listing_photo %} aria-hidden="true"{% endif %}>
+      {% if resource.has_listing_photo %}
+        <img src="{% url 'listing_photo' resource.pk %}" alt="Listing photo for {{ resource.title }}">
+      {% elif not resource.demo_image %}<span>{% if resource.kind == 'subscription' %}▤{% elif resource.kind == 'exhaustible' %}♧{% else %}↻{% endif %}</span>{% endif %}
+    </div>
+    <div class="panel-body">
+      <span class="badge {{ resource.kind }}">{{ resource.get_kind_display }}</span>
+      <h1>{{ resource.title }}</h1>
+      <p class="muted">{{ resource.location }}</p>
+      <div class="long-text">{{ resource.description|linebreaksbr }}</div>
+      {% if resource.kind == 'reusable' %}
+        <section class="detail-section"><h2>Care instructions</h2><div class="long-text">{{ resource.care_instructions|linebreaksbr }}</div></section>
+        <section class="detail-section"><h2>Return instructions</h2><div class="long-text">{{ resource.return_instructions|linebreaksbr }}</div></section>
+      {% elif resource.kind == 'subscription' %}
+        <section class="detail-section"><h2>Fair-use terms and conditions</h2><div class="long-text">{{ resource.fair_use_terms|linebreaksbr }}</div></section>
+      {% endif %}
+      {% if points %}<section class="detail-section"><h2>Pickup and drop-off points</h2><ul>{% for point in points %}<li>{{ point }}</li>{% endfor %}</ul></section>{% endif %}
+    </div>
+  </article>
+  <aside class="panel panel-body sticky">
+    <h2>Availability</h2>
+    <p><strong>{{ resource.available }}</strong> {% if resource.kind == 'subscription' %}slot{{ resource.available|pluralize }}{% else %}unit{{ resource.available|pluralize }}{% endif %} available</p>
+    {% if resource.kind != 'exhaustible' %}<p class="muted">Up to {{ resource.max_days }} day{{ resource.max_days|pluralize }} per request</p>{% endif %}
+    {% if not resource.is_public %}
+      <p class="badge">{% if resource.moderation_hidden %}Hidden by moderation{% else %}Unlisted{% endif %}</p>
+    {% endif %}
+    {% if user.is_staff %}
+      {% if can_moderate %}<a class="button secondary full" href="{% url 'moderation_listing' resource.pk %}">Moderate listing</a>{% endif %}
+    {% elif is_owner %}
+      <a class="button primary full" href="{% url 'resource_edit' resource.pk %}?return_to={{ request.get_full_path|urlencode:'' }}">Edit listing</a>
+      <a class="button secondary full" href="{% url 'activity' %}?tab=received">Incoming requests</a>
+    {% elif current %}
+      <a class="button primary full" href="{% url 'exchange_detail' current.pk %}?return_to={{ request.get_full_path|urlencode:'' }}">View your request</a>
+    {% elif can_request %}
+      <a class="button primary full" href="{% url 'resource_request' resource.pk %}?return_to={{ request.get_full_path|urlencode:'' }}">Request resource <span aria-hidden="true">→</span></a>
+    {% else %}
+      <p class="callout">This resource can’t accept requests right now.</p>
+    {% endif %}
+    <div class="owner-summary"><span class="avatar">{{ resource.owner.profile.display_name|default:"M"|first|upper }}</span><div><b>{{ resource.owner.profile.display_name|default:"Member" }}</b><small>{% if reputation.count %}★ {{ reputation.average|floatformat:1 }} · {{ reputation.count }} rating{{ reputation.count|pluralize }}{% else %}Resource owner{% endif %}</small></div></div>
+  </aside>
+</div>
+{% if resource.is_public and not is_owner and not user.is_staff %}
+  <section id="listing-help" class="panel panel-body listing-help" aria-labelledby="listing-help-heading">
+    <h2 id="listing-help-heading">Report a problem</h2>
+    <p>Tell the moderation team if something is wrong with the listing or the person who posted it.</p>
+    {% if user.is_authenticated %}
+      <form method="post" action="{% url 'submit_report' resource.pk %}#listing-help">
+        {% csrf_token %}{{ report_form.non_field_errors }}
+        {% for field in report_form %}{% include "sharing/field.html" with field=field %}{% endfor %}
+        <button type="submit" class="button secondary">Send private report</button>
+      </form>
+    {% else %}
+      <a class="button secondary" href="{% url 'login' %}?next={{ request.path|urlencode:'/' }}%23listing-help">Sign in to report</a>
+    {% endif %}
+  </section>
+{% endif %}
+{% endblock %}

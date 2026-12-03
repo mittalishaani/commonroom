@@ -1,0 +1,68 @@
+{% extends "sharing/base.html" %}
+{% block title %}{{ exchange.resource.title }} request{% endblock %}
+{% block breadcrumb %}<a href="{% url 'activity' %}">My activity</a> <span aria-hidden="true">/</span> <b>Exchange</b>{% endblock %}
+{% block content %}
+<div class="page-heading"><span class="badge status-{{ exchange.status }}">{% if exchange.overdue %}Overdue{% else %}{{ exchange.get_status_display }}{% endif %}</span><h1>{{ exchange.resource.title }}</h1><p>{% if owner %}Requested by {{ exchange.requester.profile.display_name|default:"Member" }}{% else %}Shared by {{ exchange.resource.owner.profile.display_name|default:"Member" }}{% endif %}{% if reputation.count %} · ★ {{ reputation.average|floatformat:1 }} from {{ reputation.count }} rating{{ reputation.count|pluralize }}{% endif %}</p></div>
+<div class="detail-grid">
+  <div class="stack">
+    <section class="panel panel-body">
+      <h2>Sharing agreement</h2>
+      <dl class="terms">
+        <div><dt>Quantity</dt><dd>{{ exchange.quantity }}</dd></div>
+        {% if exchange.days %}<div><dt>Duration</dt><dd>{{ exchange.days }} day{{ exchange.days|pluralize }}</dd></div>{% endif %}
+        {% if exchange.due_at %}<div><dt>{% if exchange.resource.kind == 'subscription' %}Access ends{% else %}Return due{% endif %}</dt><dd>{{ exchange.due_at|date:"j M Y, g:i a T" }}</dd></div>{% endif %}
+        {% if exchange.agreed_pickup %}<div><dt>Pickup point</dt><dd>{{ exchange.agreed_pickup }}</dd></div>{% endif %}
+        {% if exchange.agreed_return %}<div><dt>Return point</dt><dd>{{ exchange.agreed_return }}</dd></div>{% endif %}
+      </dl>
+      {% if exchange.note %}<div class="detail-section"><h3>Request message</h3><div class="long-text">{{ exchange.note|linebreaksbr }}</div></div>{% endif %}
+      {% if exchange.resource.kind == 'reusable' %}
+        <div class="detail-section"><h3>Care instructions</h3><div class="long-text">{{ exchange.resource.care_instructions|linebreaksbr }}</div></div>
+        <div class="detail-section"><h3>Return instructions</h3><div class="long-text">{{ exchange.resource.return_instructions|linebreaksbr }}</div></div>
+      {% endif %}
+      {% if exchange.accepted_at %}<div class="detail-section"><h3>Accepted fair-use terms</h3><p class="muted">Accepted {{ exchange.accepted_at|date:"j M Y, g:i a T" }}</p><div class="long-text">{{ exchange.accepted_terms|linebreaksbr }}</div></div>{% endif %}
+      {% if exchange.status == 'approved' or exchange.status == 'active' or exchange.status == 'completed' %}
+        {% if exchange.resource.handoff_instructions %}<div class="detail-section"><h3>Handoff instructions</h3><div class="long-text">{{ exchange.resource.handoff_instructions|linebreaksbr }}</div></div>{% endif %}
+      {% endif %}
+    </section>
+    {% if exchange.resource.kind == 'reusable' %}
+      {% if exchange.status == 'approved' or show_photo %}
+        <section class="panel panel-body">
+          <h2>Condition photo</h2>
+          {% if show_photo %}<img class="condition-photo" src="{% url 'handoff_photo' exchange.pk %}" alt="Condition of {{ exchange.resource.title }} before handoff">{% endif %}
+          {% if exchange.photo_confirmed_at %}<p class="badge status-completed">Reviewed by requester</p>{% else %}<p>The requester must review the photo before the owner can check out the item.</p>{% endif %}
+          {% if owner and exchange.status == 'approved' %}
+            <form method="post" enctype="multipart/form-data" action="{% url 'exchange_action' exchange.pk 'photo' %}">
+              {% csrf_token %}{% include "sharing/field.html" with field=photo_form.photo %}
+              <button class="button secondary" type="submit">{% if show_photo %}Replace photo{% else %}Upload photo{% endif %}</button>
+            </form>
+          {% endif %}
+        </section>
+      {% endif %}
+    {% endif %}
+    {% if can_rate %}
+      <section class="panel panel-body">
+        <h2>Peer rating</h2>
+        {% if rating %}<p>You rated this exchange <strong>{{ rating.score }} out of 5</strong>.</p>{% else %}
+          <p>Rate your experience with the other member.</p>
+          <form method="post" action="{% url 'exchange_action' exchange.pk 'rate' %}">{% csrf_token %}{% include "sharing/field.html" with field=rating_form.score %}<button class="button primary" type="submit">Submit rating</button></form>
+        {% endif %}
+      </section>
+    {% endif %}
+  </div>
+  <div class="stack">
+    {% if actions %}<section class="panel panel-body">
+      <h2>Manage request</h2>
+      {% for action, label in actions.items %}
+        <form class="action-form" method="post" action="{% url 'exchange_action' exchange.pk action %}">{% csrf_token %}
+          {% if action == 'verify' %}<input type="hidden" name="photo_digest" value="{{ exchange.photo_digest }}">{% endif %}
+          <button class="button full {% if action == 'decline' or action == 'cancel' %}secondary{% else %}primary{% endif %}" type="submit">{{ label }}</button>
+        </form>
+      {% endfor %}
+    </section>{% endif %}
+    <section class="panel panel-body">
+      <h2>Activity log</h2>
+      <ol class="timeline">{% for event in events %}<li><b>{{ event.label }}</b><small>{{ event.actor.profile.display_name|default:"Member" }} · {{ event.created_at|date:"j M, g:i a" }}</small></li>{% endfor %}</ol>
+    </section>
+  </div>
+</div>
+{% endblock %}

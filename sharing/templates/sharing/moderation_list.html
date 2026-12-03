@@ -1,0 +1,54 @@
+{% extends "sharing/base.html" %}
+{% block title %}Moderation{% endblock %}
+{% block breadcrumb %}Community <span aria-hidden="true">/</span> <a href="{% url 'moderation' %}">Moderation</a>{% endblock %}
+{% block top_actions %}
+  {% if section == 'points' and perms.sharing.add_pickuppoint %}
+    <a class="button primary" href="{% url 'moderation_point_new' %}?return_to={{ request.get_full_path|urlencode:'' }}">＋ Add meeting point</a>
+  {% endif %}
+{% endblock %}
+{% block content %}
+<div class="page-heading">
+  {% if section == 'points' %}<h1>Pickup and drop-off points</h1><p>Add and manage the public locations members can choose for handoffs.</p>
+  {% elif section == 'members' %}<h1>Member accounts</h1><p>Manage access to Commonroom for community members.</p>
+  {% else %}<h1>Manage listings</h1><p>Review listings and control their visibility in the community catalog.</p>{% endif %}
+</div>
+{% include "sharing/moderation_nav.html" %}
+<form class="filters moderation-filters" method="get" role="search">
+  <label class="search"><span aria-hidden="true">⌕</span><input aria-label="Search" name="q" type="search" maxlength="150" placeholder="{% if section == 'points' %}Search by name or location{% elif section == 'members' %}Search by name or username{% else %}Search by title or owner{% endif %}" value="{{ query }}"></label>
+  <label class="filter-status">Status
+    <select name="status"><option value="">All</option>{% for value, label in statuses %}<option value="{{ value }}"{% if value == status %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+  </label>
+  <button class="button secondary" type="submit">Search</button>
+</form>
+<div class="panel activity-list">
+  {% for row in page %}
+    {% if section == 'points' %}
+      {% if perms.sharing.view_pickuppoint or perms.sharing.change_pickuppoint %}
+        <a class="activity-row" href="{% url 'moderation_point' row.pk %}?return_to={{ request.get_full_path|urlencode:'' }}">
+      {% else %}<div class="activity-row">{% endif %}
+      <div><b>{{ row.name }}</b><small>{{ row.location }}</small></div>
+      {% if row.active %}<span class="badge status-completed">Active</span>{% else %}<span class="badge">Retired</span>{% endif %}
+      {% if perms.sharing.view_pickuppoint or perms.sharing.change_pickuppoint %}<span aria-hidden="true">→</span></a>{% else %}</div>{% endif %}
+    {% elif section == 'members' %}
+      <a class="activity-row" href="{% url 'moderation_member' row.pk %}?return_to={{ request.get_full_path|urlencode:'' }}">
+        <div><b>{{ row.get_username }}</b><small>{{ row.profile.full_name|default:"" }}{% if row.is_staff or row.is_superuser %} · Staff{% endif %}</small></div>
+        {% if row.is_active %}<span class="badge status-completed">Active</span>{% else %}<span class="badge status-cancelled">Suspended</span>{% endif %}
+        <span aria-hidden="true">→</span>
+      </a>
+    {% else %}
+      <a class="activity-row" href="{% url 'moderation_listing' row.pk %}?return_to={{ request.get_full_path|urlencode:'' }}">
+        <div><b>{{ row.title }}</b><small>{{ row.get_kind_display }} · {{ row.owner.get_username }}</small></div>
+        {% include "sharing/listing_visibility.html" with resource=row %}
+        <span aria-hidden="true">→</span>
+      </a>
+    {% endif %}
+  {% empty %}<div class="empty"><h2>No matches</h2><p>Try a different search or filter.</p></div>{% endfor %}
+</div>
+{% if page.has_other_pages %}
+  <nav class="form-actions" aria-label="Results pages">
+    {% if page.has_previous %}<a class="button secondary" href="{% querystring page=page.previous_page_number %}">Previous</a>{% endif %}
+    <span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+    {% if page.has_next %}<a class="button secondary" href="{% querystring page=page.next_page_number %}">Next</a>{% endif %}
+  </nav>
+{% endif %}
+{% endblock %}

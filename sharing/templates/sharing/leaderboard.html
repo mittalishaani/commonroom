@@ -1,0 +1,18 @@
+{% extends "sharing/base.html" %}
+{% block title %}Leaderboard{% endblock %}
+{% block breadcrumb %}Community <span aria-hidden="true">/</span> <b>Leaderboard</b>{% endblock %}
+{% block content %}
+<div class="page-heading"><h1>Community leaderboard</h1><p>Top contributors, ranked by the resources they’ve shared. Each completed exchange counts once.</p></div>
+<div class="panel leaderboard">
+  {% if leaders %}
+  <table>
+    <thead><tr><th scope="col">Rank</th><th scope="col">Member</th><th scope="col">Completed shares</th></tr></thead>
+    <tbody>{% for profile in leaders %}
+      <tr><td><span class="rank rank-{{ profile.rank }}">{{ profile.rank }}</span></td><td><span class="avatar">{{ profile.display_name|first|upper }}</span> <strong>{{ profile.display_name }}</strong></td><td>{{ profile.shares }}</td></tr>
+    {% endfor %}</tbody>
+  </table>
+  {% else %}
+    <div class="empty"><h2>No completed shares yet</h2><p>Members will appear here after their first completed exchange.</p>{% if not user.is_staff %}<a class="button primary" href="{% url 'resource_new' %}">List a resource</a>{% endif %}</div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,7 @@
+{% extends "admin/base_site.html" %}
+{% block branding %}
+  {{ block.super }}
+  {% if back_link %}
+    <a class="button" href="{{ back_link.url }}"><span aria-hidden="true">←</span> {{ back_link.label }}</a>
+  {% endif %}
+{% endblock %}

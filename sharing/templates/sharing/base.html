@@ -1,0 +1,54 @@
+{% load static %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Commonroom{% endblock %} · Community sharing</title>
+  <link rel="stylesheet" href="{% static 'sharing/site.css' %}">
+  <script defer src="{% static 'sharing/site.js' %}"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="shell">
+  <header class="site-header">
+    <div class="header-inner">
+    <a class="brand" href="{% url 'catalog' %}"><span class="brand-icon" aria-hidden="true">✳</span><span>commonroom<small>COMMUNITY SHARING</small></span></a>
+    <nav class="navigation" aria-label="Main navigation">
+      <a href="{% url 'catalog' %}" {% if request.resolver_match.url_name == 'catalog' %}aria-current="page"{% endif %}><i aria-hidden="true">▦</i> Explore resources</a>
+      {% if not user.is_staff %}
+        <a href="{% url 'activity' %}" {% if request.resolver_match.url_name == 'activity' %}aria-current="page"{% endif %}><i aria-hidden="true">◷</i> My activity</a>
+      {% endif %}
+      <a href="{% url 'leaderboard' %}" {% if request.resolver_match.url_name == 'leaderboard' %}aria-current="page"{% endif %}><i aria-hidden="true">♜</i> Leaderboard</a>
+      {% if user.is_active and user.is_staff %}
+        <a href="{% url 'moderation' %}" {% if request.path|slice:':12' == '/moderation/' %}aria-current="page"{% endif %}><i aria-hidden="true">⚙</i> Moderation</a>
+      {% endif %}
+    </nav>
+    <div class="header-account">
+      {% if user.is_authenticated %}
+        <a class="account-link" href="{% url 'profile_settings' %}"><span class="avatar">{{ user.profile.display_name|default:"M"|first|upper }}</span><span><b>{{ user.profile.display_name|default:"Member" }}</b><small>Your profile</small></span></a>
+        <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="text-button" type="submit">Sign out</button></form>
+      {% else %}
+        <a class="account-link" href="{% url 'login' %}"><span class="avatar" aria-hidden="true">↪</span><span><b>Sign in</b><small>Access your account</small></span></a>
+      {% endif %}
+    </div>
+    </div>
+  </header>
+  <main id="main" class="main">
+    <div class="main-inner">
+      <div class="topbar">
+        <div class="breadcrumb">{% block breadcrumb %}Community <span aria-hidden="true">/</span> <b>Explore</b>{% endblock %}</div>
+        <div class="top-actions">
+          {% block top_actions %}
+          {% if not user.is_staff %}<a class="button primary" href="{% url 'resource_new' %}"><span aria-hidden="true">＋</span> List a resource</a>{% endif %}
+          {% endblock %}
+        </div>
+      </div>
+      {% if back_link %}
+        <a class="button secondary back" href="{{ back_link.url }}"><span aria-hidden="true">←</span> {{ back_link.label }}</a>
+      {% endif %}
+      {% if messages %}<div class="messages" role="status">{% for message in messages %}<p class="message {{ message.tags }}">{{ message }}</p>{% endfor %}</div>{% endif %}
+      {% block content %}{% endblock %}
+      <footer class="footer"><span>Commonroom</span><span>Made for sharing.</span></footer>
+    </div>
+  </main>
+</div>
+</body></html>

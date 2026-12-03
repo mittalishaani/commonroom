@@ -1,0 +1,23 @@
+{% extends "sharing/base.html" %}
+{% block title %}Request {{ resource.title }}{% endblock %}
+{% block breadcrumb %}<a href="{% url 'catalog' %}">Explore</a> <span aria-hidden="true">/</span> <b>Request resource</b>{% endblock %}
+{% block content %}
+<div class="page-heading"><h1>Request {{ resource.title }}</h1><p>The owner will review and confirm your request.</p></div>
+<div class="panel panel-body form-panel">
+  <form method="post">
+    {% csrf_token %}{{ form.non_field_errors }}
+    {% if resource.kind == 'reusable' %}
+      <div class="callout"><h2>Care and return</h2><p>{{ resource.care_instructions|linebreaksbr }}</p><p>{{ resource.return_instructions|linebreaksbr }}</p></div>
+    {% endif %}
+    {% if resource.kind != 'subscription' %}<p>By sending your request, you agree to use the public meeting point{% if resource.kind == 'reusable' %}s{% endif %} you select below.</p>{% endif %}
+    {% for field in form.visible_fields %}
+      {% if field.name == 'accept_terms' %}
+        <div class="callout"><h2>Fair-use terms and conditions</h2><div class="long-text">{{ resource.fair_use_terms|linebreaksbr }}</div></div>
+        <input type="hidden" name="terms_signature" value="{{ signature }}">{{ form.terms_signature.errors }}
+      {% endif %}
+      {% include "sharing/field.html" with field=field %}
+    {% endfor %}
+    <div class="form-actions"><button type="submit" class="button primary">Send request</button></div>
+  </form>
+</div>
+{% endblock %}

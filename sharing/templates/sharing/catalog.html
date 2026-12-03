@@ -1,0 +1,52 @@
+{% extends "sharing/base.html" %}{% load static %}
+{% block title %}Explore resources{% endblock %}
+{% block content %}
+<section class="hero">
+  <div class="hero-content">
+    <span class="eyebrow"><span aria-hidden="true">✳</span> THE COMMUNITY CATALOG</span>
+    <h1>Good things<br>are better shared.</h1>
+    <p>Borrow something you need, share what you have, and make more of what’s already in your community.</p>
+    <a class="button hero-button" href="#browse">Explore the catalog <span aria-hidden="true">↓</span></a>
+  </div>
+</section>
+<section id="browse" class="browse">
+  <div class="section-heading"><div><h2>Explore resources</h2><p>Find something to borrow, collect, or access.</p></div></div>
+  <div class="category-grid" aria-label="Resource categories">
+    {% for value, label, count, icon in categories %}
+    <a class="category {{ icon }}{% if kind == value %} selected{% endif %}" {% if kind == value %}aria-current="page"{% endif %} href="?kind={{ value }}{% if query %}&amp;q={{ query|urlencode }}{% endif %}{% if available_only %}&amp;available=1{% endif %}#browse">
+      <span class="category-icon" aria-hidden="true">{% if icon == 'grid' %}▦{% elif icon == 'repeat' %}↻{% elif icon == 'leaf' %}♧{% else %}▤{% endif %}</span>
+      <span><b>{{ label }}</b><small>{{ count }} listing{{ count|pluralize }}</small></span>
+    </a>
+    {% endfor %}
+  </div>
+  <form class="filters" method="get" action="#browse" role="search">
+    <input type="hidden" name="kind" value="{{ kind }}">
+    <div class="search"><span aria-hidden="true">⌕</span><input aria-label="Search resources" name="q" type="search" maxlength="150" placeholder="Search resources or neighborhoods…" value="{{ query }}"></div>
+    <label class="available-filter"><input name="available" value="1" type="checkbox" {% if available_only %}checked{% endif %}> Available only</label>
+    <button type="submit" class="button secondary">Search</button>
+  </form>
+  <div class="results-heading"><h3>Community listings</h3><span>{{ resources|length }} result{{ resources|length|pluralize }}</span></div>
+  <div class="resource-grid">
+    {% with catalog_return=request.get_full_path|urlencode:'' %}
+    {% for resource in resources %}
+      {% url 'resource_detail' resource.pk as detail_url %}
+      <a class="resource-card" href="{{ detail_url }}?return_to={{ catalog_return }}%23browse" aria-labelledby="resource-title-{{ resource.pk }}">
+        <div class="card-image {{ resource.kind }} {{ resource.demo_image }}" aria-hidden="true">
+          {% if resource.has_listing_photo %}
+            <img src="{% url 'listing_photo' resource.pk %}" alt="" loading="lazy">
+          {% elif not resource.demo_image %}<span>{% if resource.kind == 'subscription' %}▤{% elif resource.kind == 'exhaustible' %}♧{% else %}↻{% endif %}</span>{% endif %}
+        </div>
+        <div class="card-content">
+          <div class="card-badges"><span class="badge {{ resource.kind }}">{{ resource.get_kind_display }}</span>{% if resource.available and resource.has_meeting_point or resource.available and resource.kind == 'subscription' %}<span class="availability">Available</span>{% else %}<span class="availability unavailable">Unavailable</span>{% endif %}</div>
+          <h4 id="resource-title-{{ resource.pk }}">{{ resource.title }}</h4>
+          <p>{{ resource.description|truncatechars:106 }}</p>
+          <div class="card-meta"><span><strong>{{ resource.owner.profile.display_name|default:"Member" }}</strong> · {{ resource.location }}</span><span class="card-arrow" aria-hidden="true">↗</span></div>
+        </div>
+      </a>
+    {% empty %}
+      <div class="empty"><h3>No resources found</h3><p>Try a different search{% if not user.is_staff %} or add the first listing{% endif %}.</p><a class="button secondary" href="{% url 'catalog' %}#browse">Clear filters</a></div>
+    {% endfor %}
+    {% endwith %}
+  </div>
+</section>
+{% endblock %}

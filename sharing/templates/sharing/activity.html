@@ -1,0 +1,34 @@
+{% extends "sharing/base.html" %}
+{% block title %}My activity{% endblock %}
+{% block breadcrumb %}Community <span aria-hidden="true">/</span> <b>My activity</b>{% endblock %}
+{% block content %}
+<div class="page-heading"><h1>My activity</h1><p>Manage your requests and listings.{% if rating.count %} Your peer rating is ★ {{ rating.average|floatformat:1 }} from {{ rating.count }} rating{{ rating.count|pluralize }}.{% endif %}</p></div>
+<nav class="tabbar" aria-label="Activity sections">
+  <a href="?tab=sent{% if selected and section != 'listings' %}&amp;status={{ selected|urlencode }}{% endif %}"{% if section == 'sent' %} aria-current="page"{% endif %}>Requests I sent</a>
+  <a href="?tab=received{% if selected and section != 'listings' %}&amp;status={{ selected|urlencode }}{% endif %}"{% if section == 'received' %} aria-current="page"{% endif %}>Incoming requests{% if received_count %} <span class="count">{{ received_count }}</span>{% endif %}</a>
+  <a href="?tab=listings"{% if section == 'listings' %} aria-current="page"{% endif %}>My listings</a>
+</nav>
+<form class="filters activity-filters" method="get" action="{% url 'activity' %}">
+  <input type="hidden" name="tab" value="{{ section }}">
+  <div class="filter-status">
+    <label for="activity-status">Status</label>
+    <select id="activity-status" name="status">
+      <option value="">{% if section == 'listings' %}All listings{% else %}All requests{% endif %}</option>
+      {% for value, label in status_options %}<option value="{{ value }}"{% if value == selected %} selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+  </div>
+  <button class="button secondary" type="submit">Apply filter</button>
+  {% if selected %}<a class="button secondary" href="?tab={{ section }}">Clear filter</a>{% endif %}
+</form>
+<div class="panel activity-list">
+{% if section == 'listings' %}
+  {% for resource in listings %}
+    <a class="activity-row" href="{% url 'resource_detail' resource.pk %}?return_to={{ request.get_full_path|urlencode:'' }}"><div><b>{{ resource.title }}</b><small>{{ resource.get_kind_display }} · {{ resource.available }} available</small></div><span class="badge">{% if resource.moderation_hidden %}Hidden by moderation{% elif resource.listed %}Listed{% else %}Unlisted{% endif %}</span><span aria-hidden="true">→</span></a>
+  {% empty %}<div class="empty">{% if selected %}<h2>No listings match this status</h2>{% else %}<h2>No listings yet</h2><p>Share your first resource with the community.</p><a class="button primary" href="{% url 'resource_new' %}">List a resource</a>{% endif %}</div>{% endfor %}
+{% else %}
+  {% for exchange in exchanges %}
+    <a class="activity-row" href="{% url 'exchange_detail' exchange.pk %}?return_to={{ request.get_full_path|urlencode:'' }}"><div><b>{{ exchange.resource.title }}</b><small>{% if section == 'received' %}From {{ exchange.requester.profile.display_name|default:"Member" }}{% else %}Shared by {{ exchange.resource.owner.profile.display_name|default:"Member" }}{% endif %} · {{ exchange.created_at|date:"j M Y" }}</small></div><span class="badge status-{{ exchange.status }}">{% if exchange.overdue %}Overdue{% else %}{{ exchange.get_status_display }}{% endif %}</span><span aria-hidden="true">→</span></a>
+  {% empty %}<div class="empty">{% if selected %}<h2>No requests match this status</h2>{% else %}<h2>No requests yet</h2><p>{% if section == 'received' %}New requests for your listings will appear here.{% else %}Find a resource in the catalog to get started.{% endif %}</p><a class="button secondary" href="{% url 'catalog' %}">Explore resources</a>{% endif %}</div>{% endfor %}
+{% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,5 @@
+{% if resource.moderation_hidden %}<span class="badge status-cancelled">Hidden by moderation</span>
+{% elif not resource.owner.is_active %}<span class="badge">Owner suspended</span>
+{% elif resource.owner.is_staff %}<span class="badge">Owner is staff</span>
+{% elif resource.listed %}<span class="badge status-completed">Public</span>
+{% else %}<span class="badge">Unlisted by owner</span>{% endif %}

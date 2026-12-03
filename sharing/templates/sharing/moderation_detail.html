@@ -1,0 +1,54 @@
+{% extends "sharing/base.html" %}
+{% block title %}Moderation{% endblock %}
+{% block breadcrumb %}Community <span aria-hidden="true">/</span> <a href="{% url 'moderation' %}">Moderation</a>{% endblock %}
+{% block top_actions %}{% endblock %}
+{% block content %}
+<div class="page-heading">
+  {% if section == 'points' %}<h1>{% if record %}{{ record.name }}{% else %}Add a meeting point{% endif %}</h1>
+  {% elif section == 'members' %}<h1>{{ record.get_username }}</h1>
+  {% else %}<h1>{{ record.title }}</h1>{% endif %}
+</div>
+{% include "sharing/moderation_nav.html" %}
+<div class="panel panel-body form-panel">
+  {% if section == 'points' %}
+    {% if can_edit %}<form method="post">{% csrf_token %}{{ form.non_field_errors }}{% endif %}
+    {% for field in form %}{% include "sharing/field.html" with field=field %}{% endfor %}
+    {% if can_edit %}<button class="button primary" type="submit">Save meeting point</button></form>{% endif %}
+  {% elif section == 'members' %}
+    <dl class="terms">
+      <div><dt>Name</dt><dd>{{ record.profile.full_name|default:"—" }}</dd></div>
+      <div><dt>Status</dt><dd>{% if record.is_active %}<span class="badge status-completed">Active</span>{% else %}<span class="badge status-cancelled">Suspended</span>{% endif %}</dd></div>
+      <div><dt>Role</dt><dd>{% if record.is_superuser or record.is_staff %}Staff{% else %}Member{% endif %}</dd></div>
+      <div><dt>Joined</dt><dd>{{ record.date_joined|date:"j M Y" }}</dd></div>
+    </dl>
+    {% if can_edit %}
+      <form class="form-actions" method="post">{% csrf_token %}
+        {% if record.is_active %}
+          <p class="action-description">Suspending this account blocks sign-in and hides its listings.</p>
+          <button class="button danger" name="action" value="suspend" type="submit">Suspend account</button>
+        {% else %}
+          <p class="action-description">Reactivating this account restores sign-in and any listings eligible for public view.</p>
+          <button class="button primary" name="action" value="reactivate" type="submit">Reactivate account</button>
+        {% endif %}
+      </form>
+    {% endif %}
+  {% else %}
+    {% if record.has_listing_photo %}<img class="listing-photo-preview" src="{% url 'listing_photo' record.pk %}" alt="Listing photo">{% endif %}
+    <dl class="terms">
+      <div><dt>Owner</dt><dd>{% if perms.auth.view_user or perms.auth.change_user %}<a class="text-link" href="{% url 'moderation_member' record.owner_id %}?return_to={{ request.get_full_path|urlencode:'' }}">{{ record.owner.get_username }}</a>{% else %}{{ record.owner.get_username }}{% endif %}</dd></div>
+      <div><dt>Category</dt><dd>{{ record.get_kind_display }}</dd></div>
+      <div><dt>Visibility</dt><dd>{% include "sharing/listing_visibility.html" with resource=record %}</dd></div>
+    </dl>
+    <div class="detail-section"><h2>Description</h2><div class="long-text">{{ record.description|linebreaksbr }}</div></div>
+    <div class="form-actions">
+      <a class="button secondary" href="{% url 'resource_detail' record.pk %}?return_to={{ request.get_full_path|urlencode:'' }}">View full listing</a>
+      {% if can_edit %}
+        <form method="post">{% csrf_token %}
+          {% if record.moderation_hidden %}<button class="button primary" name="action" value="restore" type="submit">Restore listing</button>
+          {% else %}<button class="button danger" name="action" value="hide" type="submit">Hide listing</button>{% endif %}
+        </form>
+      {% endif %}
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

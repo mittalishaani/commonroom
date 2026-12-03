@@ -1,0 +1,19 @@
+{% extends "sharing/base.html" %}
+{% block title %}{% if editing %}Edit listing{% else %}List a resource{% endif %}{% endblock %}
+{% block breadcrumb %}<a href="{% url 'catalog' %}">Explore</a> <span aria-hidden="true">/</span> <b>Listing</b>{% endblock %}
+{% block content %}
+<div class="page-heading"><h1>{% if editing %}Edit listing{% else %}List a resource{% endif %}</h1><p>Tell members what you’re sharing and how they can use it.</p></div>
+<div class="panel panel-body form-panel">
+  <form method="post" enctype="multipart/form-data" data-resource-form>
+    {% csrf_token %}{{ form.non_field_errors }}
+    {% for field in form %}
+      {% if field.name == 'listing_photo' and form.instance.has_listing_photo %}
+        <img class="listing-photo-preview" src="{% url 'listing_photo' form.instance.pk %}" alt="Current listing photo">
+      {% endif %}
+      {% include "sharing/field.html" with field=field %}
+    {% endfor %}
+    <p class="help" data-point-help>Physical listings need a designated public meeting point. Contact an administrator if the options list is empty.</p>
+    <div class="form-actions"><button type="submit" class="button primary">Save listing</button><a class="button secondary" href="{{ back_link.url }}">Cancel</a></div>
+  </form>
+</div>
+{% endblock %}

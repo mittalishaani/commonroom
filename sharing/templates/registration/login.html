@@ -1,0 +1,13 @@
+{% extends "sharing/base.html" %}
+{% block title %}Sign in{% endblock %}
+{% block breadcrumb %}Account <span aria-hidden="true">/</span> <b>Sign in</b>{% endblock %}
+{% block content %}
+<div class="page-heading"><h1>Sign in to Commonroom</h1><p>Request resources, manage handoffs, or share something with your community.</p></div>
+<div class="panel panel-body form-panel">
+  <form method="post">{% csrf_token %}{{ form.non_field_errors }}
+    {% for field in form %}{% include "sharing/field.html" with field=field %}{% endfor %}
+    {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+    <div class="form-actions"><button class="button primary" type="submit">Sign in</button><a class="button secondary" href="{% url 'signup' %}">Create account</a></div>
+  </form>
+</div>
+{% endblock %}
